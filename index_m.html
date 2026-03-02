@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Controle Marmitas AgroCrestani</title>
+    
+    <!-- Fontes e Ícones -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <!-- Bibliotecas -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --verde-escuro: #0B3D2E;
+            --verde-claro: #2E7D5E;
+            --verde-gradiente: linear-gradient(145deg, #0B3D2E 0%, #1B5E3A 100%);
+            --branco: #FFFFFF;
+            --cinza-claro: #F5F7F5;
+            --cinza-borda: #E0E7E0;
+            --amarelo: #EAB308;
+            --azul: #3B82F6;
+            --verde-sucesso: #22C55E;
+            --vermelho: #EF4444;
+            --sombra: 0 10px 25px -5px rgba(0,0,0,0.1);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--cinza-claro);
+            min-height: 100vh;
+            color: #1e2a1e;
+        }
+
+        .app-container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 16px;
+            transition: all 0.3s;
+        }
+
+        .app-container.cantina-mode {
+            max-width: 1200px;
+        }
+
+        .header {
+            background: var(--verde-gradiente);
+            color: var(--branco);
+            padding: 16px 20px;
+            border-radius: 0 0 24px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            box-shadow: var(--sombra);
+        }
+
+        .logo h1 {
+            font-family: 'Poppins', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .logo span {
+            font-size: 0.8rem;
+            opacity: 0.9;
+            display: block;
+        }
+
+        .view-toggle {
+            display: flex;
+            gap: 8px;
+        }
+
+        .view-toggle button {
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: var(--branco);
+            padding: 8px 16px;
+            border-radius: 40px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.9rem;
+        }
+
+        .view-toggle button.active {
+            background: var(--branco);
+            color: var(--verde-escuro);
+            border-color: var(--branco);
+        }
+
+        .relogio {
+            font-size: 1.2rem;
+            font-weight: 600;
+            background: rgba(255,255,255,0.1);
+            padding: 8px 16px;
+            border-radius: 40px;
+        }
+
+        .card-grid {
+            display: grid;
+            gap: 16px;
+        }
+
+        .card {
+            background: var(--branco);
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: var(--sombra);
+            border: 1px solid var(--cinza-borda);
+        }
+
+        .btn {
+            background: var(--verde-escuro);
+            color: var(--branco);
+            border: none;
+            padding: 16px 24px;
+            border-radius: 60px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.15s;
+            width: 100%;
+            border: 2px solid transparent;
+        }
+
+        .btn-outline {
+            background: var(--branco);
+            color: var(--verde-escuro);
+            border: 2px solid var(--verde-escuro);
+        }
+
+        .btn-small {
+            padding: 12px 20px;
+            font-size: 1rem;
+            width: auto;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .btn-danger {
+            background: var(--vermelho);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--verde-escuro);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid var(--cinza-borda);
+            border-radius: 16px;
+            font-size: 1rem;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.2s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--verde-escuro);
+        }
+
+        select.form-control {
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            background-size: 20px;
+        }
+
+        .operacoes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 12px;
+            margin: 16px 0;
+        }
+
+        .operacao-card {
+            background: var(--cinza-claro);
+            border: 2px solid transparent;
+            border-radius: 20px;
+            padding: 16px 12px;
+            text-align: center;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.95rem;
+        }
+
+        .operacao-card:hover {
+            background: #e8f0e8;
+        }
+
+        .operacao-card.selected {
+            border-color: var(--verde-escuro);
+            background: #e0f0e0;
+        }
+
+        .qtd-control {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin: 12px 0;
+            background: var(--cinza-claro);
+            padding: 8px;
+            border-radius: 60px;
+        }
+
+        .qtd-control button {
+            width: 48px;
+            height: 48px;
+            border-radius: 48px;
+            border: none;
+            background: var(--branco);
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--verde-escuro);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .qtd-control button:active {
+            background: var(--verde-claro);
+            color: var(--branco);
+        }
+
+        .qtd-control span {
+            font-size: 1.8rem;
+            font-weight: 700;
+            min-width: 60px;
+            text-align: center;
+            color: var(--verde-escuro);
+        }
+
+        .retirada-options {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin: 16px 0;
+        }
+
+        .retirada-option {
+            background: var(--cinza-claro);
+            border: 2px solid transparent;
+            border-radius: 20px;
+            padding: 16px 8px;
+            text-align: center;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .retirada-option i {
+            font-size: 1.5rem;
+            display: block;
+            margin-bottom: 8px;
+            color: var(--verde-escuro);
+        }
+
+        .retirada-option.selected {
+            border-color: var(--verde-escuro);
+            background: #e0f0e0;
+        }
+
+        .kds-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .kds-column {
+            background: #f1f5f1;
+            border-radius: 24px;
+            padding: 16px;
+            min-height: 500px;
+        }
+
+        .kds-column h3 {
+            font-size: 1.3rem;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--cinza-borda);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .kds-card {
+            background: var(--branco);
+            border-radius: 20px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-left: 6px solid;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+        }
+
+        .kds-card.pendente { border-left-color: var(--amarelo); }
+        .kds-card.montando { border-left-color: var(--azul); }
+        .kds-card.montado { border-left-color: var(--verde-sucesso); }
+
+        .kds-card strong {
+            font-size: 1.1rem;
+            color: var(--verde-escuro);
+        }
+
+        .btn-mudar-status {
+            background: none;
+            border: 2px solid var(--cinza-borda);
+            border-radius: 40px;
+            padding: 8px 12px;
+            margin-right: 8px;
+            margin-top: 12px;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        .btn-mudar-status:hover {
+            background: var(--cinza-claro);
+        }
+
+        .offline-warning {
+            background: #FEE2E2;
+            color: #991B1B;
+            padding: 16px;
+            border-radius: 40px;
+            margin: 16px 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 500;
+        }
+
+        .horario-warning {
+            background: #FEF3C7;
+            color: #92400E;
+            padding: 12px;
+            border-radius: 40px;
+            margin: 12px 0;
+            font-size: 0.95rem;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .flex {
+            display: flex;
+            gap: 12px;
+        }
+
+        .flex-wrap {
+            flex-wrap: wrap;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @media print {
+            .no-print { display: none; }
+            .ticket-print {
+                font-family: 'Courier New', monospace;
+                max-width: 80mm;
+                padding: 10px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .kds-board {
+                grid-template-columns: 1fr;
+            }
+            .operacoes-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .retirada-options {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="appContainer">
+        <div class="header">
+            <div class="logo">
+                <h1>🌾 AgroCrestani</h1>
+                <span>Controle de Marmitas</span>
+            </div>
+            <div class="relogio" id="relogioHeader">12:00:00</div>
+            <div class="view-toggle">
+                <button id="btnViewSupervisor" class="active"><i class="fas fa-user"></i> Supervisor</button>
+                <button id="btnViewCantina"><i class="fas fa-utensils"></i> Cantina</button>
+            </div>
+        </div>
+
+        <div id="offlineWarning" class="offline-warning hidden">
+            <i class="fas fa-wifi-slash"></i>
+            <span>Modo offline. Os dados serão salvos localmente.</span>
+        </div>
+
+        <div id="supervisorView">
+            <div id="homeScreen">
+                <div class="card-grid">
+                    <button class="btn" id="btnNovaSolicitacao">
+                        <i class="fas fa-plus-circle"></i> Nova Solicitação
+                    </button>
+                    <button class="btn btn-outline" id="btnBuscarSolicitacao">
+                        <i class="fas fa-search"></i> Buscar Pedido
+                    </button>
+                    <button class="btn btn-outline" id="btnRelatorioMensal">
+                        <i class="fas fa-file-excel"></i> Relatório Mensal
+                    </button>
+                </div>
+            </div>
+
+            <div id="formScreen" class="hidden">
+                <div class="card">
+                    <h2 style="margin-bottom: 20px; color: var(--verde-escuro);">
+                        <i class="fas fa-clipboard-list"></i> Nova Solicitação
+                    </h2>
+
+                    <div id="horarioWarning" class="horario-warning hidden"></div>
+
+                    <div class="form-group">
+                        <label>👤 Supervisor</label>
+                        <select class="form-control" id="supervisorSelect" required>
+                            <option value="">Selecione...</option>
+                            <option value="João Silva">João Silva</option>
+                            <option value="Carlos Santos">Carlos Santos</option>
+                            <option value="Antonio Oliveira">Antonio Oliveira</option>
+                            <option value="Pedro Souza">Pedro Souza</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>📍 Operação</label>
+                        <div class="operacoes-grid" id="operacoesGrid">
+                            <div class="operacao-card" data-op="Colheita">🌽 Colheita</div>
+                            <div class="operacao-card" data-op="Triton">🚜 Triton</div>
+                            <div class="operacao-card" data-op="Plantio">🌱 Plantio</div>
+                            <div class="operacao-card" data-op="Aplicação Aérea">✈️ Aplicação Aérea</div>
+                            <div class="operacao-card" data-op="Aplicação Terrestre">🚛 Aplicação Terrestre</div>
+                            <div class="operacao-card" data-op="Terceiros">👥 Terceiros</div>
+                            <div class="operacao-card" data-op="Preparo de Solo">⛏️ Preparo de Solo</div>
+                            <div class="operacao-card" data-op="Adubação">🌿 Adubação</div>
+                            <div class="operacao-card" data-op="Outros">📋 Outros</div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>📍 Local de Entrega</label>
+                        <input type="text" class="form-control" id="localEntrega" placeholder="Ex: Talhão 04, Sede, etc" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>🚚 Tipo de Retirada</label>
+                        <div class="retirada-options" id="retiradaOptions">
+                            <div class="retirada-option" data-tipo="Motorista">
+                                <i class="fas fa-truck"></i> Motorista
+                            </div>
+                            <div class="retirada-option selected" data-tipo="Cantina">
+                                <i class="fas fa-store"></i> Cantina
+                            </div>
+                            <div class="retirada-option" data-tipo="Guarita">
+                                <i class="fas fa-shield-alt"></i> Guarita
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="border-top: 2px solid var(--cinza-borda); margin: 20px 0; padding-top: 20px;">
+                        <h3 style="margin-bottom: 16px;">☕ Café da Manhã</h3>
+                        <div class="qtd-control">
+                            <button class="btn-qtd" data-ref="cafe" data-op="dec">-</button>
+                            <span id="cafeQtd">0</span>
+                            <button class="btn-qtd" data-ref="cafe" data-op="inc">+</button>
+                        </div>
+                        <div class="form-group">
+                            <label>Litros de Café</label>
+                            <input type="number" class="form-control" id="cafeLitros" value="0" min="0" step="0.5">
+                        </div>
+                    </div>
+
+                    <div style="margin: 20px 0;">
+                        <h3 style="margin-bottom: 16px;">🍽️ Almoço</h3>
+                        <div class="qtd-control">
+                            <button class="btn-qtd" data-ref="almoco" data-op="dec">-</button>
+                            <span id="almocoQtd">0</span>
+                            <button class="btn-qtd" data-ref="almoco" data-op="inc">+</button>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 12px; margin-top: 12px;">
+                            <input type="checkbox" id="saladaCheck" style="width: 20px; height: 20px;">
+                            <label for="saladaCheck" style="font-weight: 500;">Precisa de salada separada?</label>
+                        </div>
+                    </div>
+
+                    <div style="margin: 20px 0;">
+                        <h3 style="margin-bottom: 16px;">🌙 Janta</h3>
+                        <div class="qtd-control">
+                            <button class="btn-qtd" data-ref="janta" data-op="dec">-</button>
+                            <span id="jantaQtd">0</span>
+                            <button class="btn-qtd" data-ref="janta" data-op="inc">+</button>
+                        </div>
+                    </div>
+
+                    <div style="margin: 20px 0;">
+                        <h3 style="margin-bottom: 16px;">🌃 Lanche Noturno</h3>
+                        <div class="qtd-control">
+                            <button class="btn-qtd" data-ref="lanche" data-op="dec">-</button>
+                            <span id="lancheQtd">0</span>
+                            <button class="btn-qtd" data-ref="lanche" data-op="inc">+</button>
+                        </div>
+                    </div>
+
+                    <div id="sugestaoRefeicao" class="card" style="background: #e8f5e8; display: none;">
+                        <p><i class="fas fa-lightbulb"></i> <strong>Sugestão:</strong> Deseja solicitar também a janta?</p>
+                        <div style="display: flex; gap: 12px; margin-top: 12px;">
+                            <button class="btn btn-small" id="sugestaoSim">Sim, adicionar</button>
+                            <button class="btn btn-small btn-outline" id="sugestaoNao">Não, obrigado</button>
+                        </div>
+                    </div>
+
+                    <div class="flex" style="margin-top: 30px;">
+                        <button class="btn btn-outline" id="btnVoltarHome">
+                            <i class="fas fa-arrow-left"></i> Voltar
+                        </button>
+                        <button class="btn" id="btnEnviarPedido">
+                            <i class="fas fa-paper-plane"></i> Enviar
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="buscaScreen" class="hidden">
+                <div class="card">
+                    <h2 style="margin-bottom: 20px;">🔍 Buscar Pedido</h2>
+                    
+                    <div class="form-group">
+                        <label>Digite o ID do Pedido</label>
+                        <input type="text" class="form-control" id="buscaId" placeholder="Ex: CRQ-2026-03-0023">
+                    </div>
+
+                    <button class="btn" id="btnBuscarId">
+                        <i class="fas fa-search"></i> Buscar
+                    </button>
+
+                    <div id="resultadoBusca" style="margin-top: 24px; display: none;">
+                        <hr style="margin: 20px 0;">
+                        <h3>📋 Dados do Pedido</h3>
+                        <div id="dadosPedido" style="margin: 16px 0;"></div>
+                        
+                        <div class="flex" id="botoesAlteracao" style="margin-top: 20px;">
+                            <button class="btn btn-small" id="btnEditarPedido">
+                                <i class="fas fa-edit"></i> Editar
+                            </button>
+                            <button class="btn btn-small btn-danger" id="btnCancelarPedido">
+                                <i class="fas fa-times"></i> Cancelar
+                            </button>
+                            <button class="btn btn-small btn-outline" id="btnImprimirTicket">
+                                <i class="fas fa-print"></i> Imprimir
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="relatorioScreen" class="hidden">
+                <div class="card">
+                    <h2 style="margin-bottom: 20px;">📊 Relatório Mensal</h2>
+                    
+                    <div class="form-group">
+                        <label>Mês</label>
+                        <select class="form-control" id="mesRelatorio">
+                            <option value="01">Janeiro</option>
+                            <option value="02">Fevereiro</option>
+                            <option value="03">Março</option>
+                            <option value="04">Abril</option>
+                            <option value="05">Maio</option>
+                            <option value="06">Junho</option>
+                            <option value="07">Julho</option>
+                            <option value="08">Agosto</option>
+                            <option value="09">Setembro</option>
+                            <option value="10">Outubro</option>
+                            <option value="11">Novembro</option>
+                            <option value="12">Dezembro</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Ano</label>
+                        <input type="number" class="form-control" id="anoRelatorio" value="2026">
+                    </div>
+
+                    <button class="btn" id="btnGerarRelatorio">
+                        <i class="fas fa-file-excel"></i> Gerar XLSX
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="cantinaView" class="hidden">
+            <div class="card" style="margin-bottom: 20px;">
+                <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
+                    <button class="btn-small" id="filtroHoje">
+                        <i class="fas fa-calendar-day"></i> Hoje
+                    </button>
+                    <select class="form-control" style="width: 200px;" id="filtroOperacaoCantina">
+                        <option value="">Todas operações</option>
+                        <option value="Colheita">Colheita</option>
+                        <option value="Plantio">Plantio</option>
+                        <option value="Aplicação Aérea">Aplicação Aérea</option>
+                        <option value="Aplicação Terrestre">Aplicação Terrestre</option>
+                        <option value="Triton">Triton</option>
+                        <option value="Terceiros">Terceiros</option>
+                        <option value="Preparo de Solo">Preparo de Solo</option>
+                        <option value="Adubação">Adubação</option>
+                    </select>
+                    <span><i class="fas fa-sync-alt"></i> <span id="contadorAtualizacao">30</span>s</span>
+                    <button class="btn-small btn-outline" id="btnAtualizarAgora">
+                        <i class="fas fa-sync"></i> Agora
+                    </button>
+                </div>
+            </div>
+
+            <div class="kds-board" id="kdsBoard"></div>
+        </div>
+    </div>
+
+    <div id="ticketTemplate" style="display: none;">
+        <div class="ticket-print">
+            <div style="text-align: center; margin-bottom: 10px;">
+                <strong>AGROCRESTANI</strong><br>
+                Controle de Marmitas
+            </div>
+            <div style="border-top: 1px dashed #000; border-bottom: 1px dashed #000; padding: 10px 0; margin: 10px 0;">
+                <div id="ticketId"></div>
+                <div id="ticketSolicitante"></div>
+                <div id="ticketOperacao"></div>
+                <div id="ticketLocal"></div>
+                <div id="ticketConteudo"></div>
+                <div id="ticketStatus"></div>
+            </div>
+            <div style="text-align: center; font-size: 0.8em;">
+                Data: <span id="ticketData"></span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'https://script.google.com/macros/s/AKfycbwLsFp3A_--4hheglAkHIswTnHSKjExdc3MnDncb_Q4lY6IWiNL3pLfBZ7OkpT4g_MD/exec';
+        const HARD_STOP = { almoco: 8.0, janta: 15.5 };
+
+        let pedidos = [];
+        let ultimaAtualizacao = null;
+        let contadorSegundos = 30;
+        let intervaloAtualizacao = null;
+        let pedidoEditando = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            iniciarRelogio();
+            configurarEventListeners();
+            verificarConexao();
+            carregarPedidosOffline();
+        });
+
+        function iniciarRelogio() {
+            atualizarRelogio();
+            setInterval(atualizarRelogio, 1000);
+        }
+
+        function atualizarRelogio() {
+            const agora = new Date();
+            const horas = String(agora.getHours()).padStart(2, '0');
+            const minutos = String(agora.getMinutes()).padStart(2, '0');
+            const segundos = String(agora.getSeconds()).padStart(2, '0');
+            document.getElementById('relogioHeader').textContent = `${horas}:${minutos}:${segundos}`;
+            verificarBloqueiosHorario();
+        }
+
+        function verificarConexao() {
+            const offlineWarning = document.getElementById('offlineWarning');
+            window.addEventListener('online', () => {
+                offlineWarning.classList.add('hidden');
+                reenviarPedidosPendentes();
+            });
+            window.addEventListener('offline', () => {
+                offlineWarning.classList.remove('hidden');
+            });
+        }
+
+        function carregarPedidosOffline() {
+            const salvos = localStorage.getItem('pedidos');
+            if (salvos) {
+                try {
+                    pedidos = JSON.parse(salvos);
+                } catch (e) {
+                    console.error('Erro ao carregar pedidos', e);
+                }
+            }
+        }
+
+        function salvarPedidosOffline() {
+            localStorage.setItem('pedidos', JSON.stringify(pedidos));
+        }
+
+        function salvarPedidoOffline(dados) {
+            const pedidoOffline = {
+                ...dados,
+                ID: 'OFFLINE-' + Date.now(),
+                Status: 'Pendente',
+                Timestamp: new Date().toISOString()
+            };
+            pedidos.unshift(pedidoOffline);
+            salvarPedidosOffline();
+            
+            const filaEnvio = JSON.parse(localStorage.getItem('filaEnvio') || '[]');
+            filaEnvio.push(pedidoOffline);
+            localStorage.setItem('filaEnvio', JSON.stringify(filaEnvio));
+        }
+
+        async function reenviarPedidosPendentes() {
+            const filaEnvio = JSON.parse(localStorage.getItem('filaEnvio') || '[]');
+            if (filaEnvio.length === 0) return;
+
+            const novosPendentes = [];
+            for (const pedido of filaEnvio) {
+                try {
+                    await fetch(API_URL, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(pedido)
+                    });
+                } catch (error) {
+                    novosPendentes.push(pedido);
+                }
+            }
+            localStorage.setItem('filaEnvio', JSON.stringify(novosPendentes));
+        }
+
+        function configurarEventListeners() {
+            document.getElementById('btnViewSupervisor').addEventListener('click', function() {
+                document.getElementById('supervisorView').classList.remove('hidden');
+                document.getElementById('cantinaView').classList.add('hidden');
+                document.getElementById('appContainer').classList.remove('cantina-mode');
+                this.classList.add('active');
+                document.getElementById('btnViewCantina').classList.remove('active');
+                if (intervaloAtualizacao) {
+                    clearInterval(intervaloAtualizacao);
+                    intervaloAtualizacao = null;
+                }
+            });
+
+            document.getElementById('btnViewCantina').addEventListener('click', function() {
+                document.getElementById('supervisorView').classList.add('hidden');
+                document.getElementById('cantinaView').classList.remove('hidden');
+                document.getElementById('appContainer').classList.add('cantina-mode');
+                this.classList.add('active');
+                document.getElementById('btnViewSupervisor').classList.remove('active');
+                sincronizarPedidos();
+                iniciarSincronizacaoAutomatica();
+            });
+
+            document.getElementById('btnNovaSolicitacao').addEventListener('click', function() {
+                document.getElementById('homeScreen').classList.add('hidden');
+                document.getElementById('formScreen').classList.remove('hidden');
+                limparFormulario();
+            });
+
+            document.getElementById('btnBuscarSolicitacao').addEventListener('click', function() {
+                document.getElementById('homeScreen').classList.add('hidden');
+                document.getElementById('buscaScreen').classList.remove('hidden');
+            });
+
+            document.getElementById('btnRelatorioMensal').addEventListener('click', function() {
+                document.getElementById('homeScreen').classList.add('hidden');
+                document.getElementById('relatorioScreen').classList.remove('hidden');
+            });
+
+            document.getElementById('btnVoltarHome').addEventListener('click', function() {
+                document.getElementById('formScreen').classList.add('hidden');
+                document.getElementById('buscaScreen').classList.add('hidden');
+                document.getElementById('relatorioScreen').classList.add('hidden');
+                document.getElementById('homeScreen').classList.remove('hidden');
+            });
+
+            document.querySelectorAll('.btn-qtd').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const ref = this.dataset.ref;
+                    const op = this.dataset.op;
+                    const span = document.getElementById(ref + 'Qtd');
+                    let valor = parseInt(span.textContent) || 0;
+                    valor = op === 'inc' ? valor + 1 : Math.max(0, valor - 1);
+                    span.textContent = valor;
+                    
+                    if (ref === 'almoco' && valor > 0) {
+                        const jantaQtd = parseInt(document.getElementById('jantaQtd').textContent);
+                        if (jantaQtd === 0) {
+                            document.getElementById('sugestaoRefeicao').style.display = 'block';
+                        }
+                    }
+                });
+            });
+
+            document.getElementById('sugestaoSim').addEventListener('click', function() {
+                const jantaQtd = document.getElementById('jantaQtd');
+                jantaQtd.textContent = parseInt(jantaQtd.textContent) + 1;
+                document.getElementById('sugestaoRefeicao').style.display = 'none';
+            });
+
+            document.getElementById('sugestaoNao').addEventListener('click', function() {
+                document.getElementById('sugestaoRefeicao').style.display = 'none';
+            });
+
+            document.querySelectorAll('.operacao-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    document.querySelectorAll('.operacao-card').forEach(c => c.classList.remove('selected'));
+                    this.classList.add('selected');
+                });
+            });
+
+            document.querySelectorAll('.retirada-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    document.querySelectorAll('.retirada-option').forEach(o => o.classList.remove('selected'));
+                    this.classList.add('selected');
+                });
+            });
+
+            document.getElementById('btnEnviarPedido').addEventListener('click', enviarPedido);
+            document.getElementById('btnBuscarId').addEventListener('click', buscarPedido);
+            document.getElementById('btnEditarPedido').addEventListener('click', () => pedidoEditando && abrirEdicaoPedido(pedidoEditando));
+            document.getElementById('btnCancelarPedido').addEventListener('click', () => pedidoEditando && cancelarPedido(pedidoEditando.ID));
+            document.getElementById('btnImprimirTicket').addEventListener('click', () => pedidoEditando && imprimirTicket(pedidoEditando));
+            document.getElementById('btnGerarRelatorio').addEventListener('click', gerarRelatorio);
+            document.getElementById('filtroHoje').addEventListener('click', function() {
+                this.classList.toggle('btn-outline');
+                renderizarPainelCantina();
+            });
+            document.getElementById('filtroOperacaoCantina').addEventListener('change', renderizarPainelCantina);
+            document.getElementById('btnAtualizarAgora').addEventListener('click', function() {
+                sincronizarPedidos();
+                contadorSegundos = 30;
+            });
+        }
+
+        function verificarBloqueiosHorario() {
+            const agora = new Date();
+            const hora = agora.getHours() + agora.getMinutes() / 60;
+            const warning = document.getElementById('horarioWarning');
+            const mensagens = [];
+            if (hora > HARD_STOP.almoco) mensagens.push('⏰ Fora do horário para almoço (limite 08:00)');
+            if (hora > HARD_STOP.janta) mensagens.push('⏰ Fora do horário para janta (limite 15:30)');
+            
+            if (mensagens.length > 0) {
+                warning.textContent = mensagens.join(' • ');
+                warning.classList.remove('hidden');
+            } else {
+                warning.classList.add('hidden');
+            }
+        }
+
+        function podeSolicitar(tipo) {
+            const hora = new Date().getHours() + new Date().getMinutes() / 60;
+            if (tipo === 'almoco' && hora > HARD_STOP.almoco) return false;
+            if (tipo === 'janta' && hora > HARD_STOP.janta) return false;
+            return true;
+        }
+
+        async function enviarPedido() {
+            const supervisor = document.getElementById('supervisorSelect').value;
+            if (!supervisor) { alert('Selecione um supervisor'); return; }
+
+            const operacao = document.querySelector('.operacao-card.selected')?.dataset.op;
+            if (!operacao) { alert('Selecione uma operação'); return; }
+
+            const localEntrega = document.getElementById('localEntrega').value;
+            if (!localEntrega) { alert('Informe o local de entrega'); return; }
+
+            const tipoRetirada = document.querySelector('.retirada-option.selected')?.dataset.tipo;
+            
+            const cafeQtd = parseInt(document.getElementById('cafeQtd').textContent) || 0;
+            const almocoQtd = parseInt(document.getElementById('almocoQtd').textContent) || 0;
+            const jantaQtd = parseInt(document.getElementById('jantaQtd').textContent) || 0;
+            const lancheQtd = parseInt(document.getElementById('lancheQtd').textContent) || 0;
+
+            if (cafeQtd === 0 && almocoQtd === 0 && jantaQtd === 0 && lancheQtd === 0) {
+                alert('Solicite pelo menos uma refeição');
+                return;
+            }
+
+            if (almocoQtd > 0 && !podeSolicitar('almoco')) {
+                alert('Fora do horário para almoço (limite 08:00)');
+                return;
+            }
+
+            if (jantaQtd > 0 && !podeSolicitar('janta')) {
+                alert('Fora do horário para janta (limite 15:30)');
+                return;
+            }
+
+            const dados = {
+                dataPedido: new Date().toISOString(),
+                dataOperacao: new Date().toISOString().split('T')[0],
+                solicitante: supervisor,
+                operacao: operacao,
+                localEntrega: localEntrega,
+                tipoRetirada: tipoRetirada,
+                cafeManhaQtd: cafeQtd,
+                cafeLitros: parseFloat(document.getElementById('cafeLitros').value) || 0,
+                almocoQtd: almocoQtd,
+                jantaQtd: jantaQtd,
+                salada: document.getElementById('saladaCheck').checked ? 'Sim' : 'Não',
+                lancheNoiteQtd: lancheQtd
+            };
+
+            const btnEnviar = document.getElementById('btnEnviarPedido');
+            btnEnviar.disabled = true;
+            btnEnviar.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Enviando...';
+
+            try {
+                if (navigator.onLine) {
+                    await fetch(API_URL, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(dados)
+                    });
+                    alert('Pedido enviado com sucesso!');
+                    gerarComprovantePDF({...dados, ID: 'AGUARDANDO ID'});
+                } else {
+                    salvarPedidoOffline(dados);
+                    alert('Pedido salvo offline. Será enviado quando houver conexão.');
+                    gerarComprovantePDF({...dados, ID: 'OFFLINE-' + Date.now()});
+                }
+                
+                limparFormulario();
+                document.getElementById('formScreen').classList.add('hidden');
+                document.getElementById('homeScreen').classList.remove('hidden');
+            } catch (error) {
+                console.error('Erro:', error);
+                salvarPedidoOffline(dados);
+                alert('Erro de conexão. Pedido salvo offline.');
+            } finally {
+                btnEnviar.disabled = false;
+                btnEnviar.innerHTML = '<i class="fas fa-paper-plane"></i> Enviar';
+            }
+        }
+
+        async function sincronizarPedidos() {
+            if (!navigator.onLine) {
+                renderizarPainelCantina();
+                return;
+            }
+
+            try {
+                const response = await fetch(API_URL);
+                const dados = await response.json();
+                
+                if (Array.isArray(dados)) {
+                    const pedidosAPI = dados.map(item => ({
+                        ID: item[0] || '',
+                        Solicitante: item[5] || '',
+                        Operacao: item[6] || '',
+                        LocalEntrega: item[7] || '',
+                        TipoRetirada: item[8] || '',
+                        CafeManhaQtd: item[9] || 0,
+                        CafeLitros: item[10] || 0,
+                        AlmocoQtd: item[11] || 0,
+                        JantaQtd: item[12] || 0,
+                        Salada: item[13] || 'Não',
+                        LancheNoiteQtd: item[14] || 0,
+                        Status: item[15] || 'Pendente',
+                        Timestamp: item[16] || ''
+                    }));
+                    
+                    const pedidosOffline = pedidos.filter(p => p.ID?.startsWith('OFFLINE-'));
+                    pedidos = [...pedidosOffline, ...pedidosAPI];
+                }
+                
+                salvarPedidosOffline();
+                renderizarPainelCantina();
+            } catch (error) {
+                console.error('Erro na sincronização:', error);
+            }
+        }
+
+        function iniciarSincronizacaoAutomatica() {
+            if (intervaloAtualizacao) clearInterval(intervaloAtualizacao);
+            intervaloAtualizacao = setInterval(() => {
+                contadorSegundos--;
+                const el = document.getElementById('contadorAtualizacao');
+                if (el) el.textContent = contadorSegundos;
+                if (contadorSegundos <= 0) {
+                    sincronizarPedidos();
+                    contadorSegundos = 30;
+                }
+            }, 1000);
+        }
+
+        function renderizarPainelCantina() {
+            const board = document.getElementById('kdsBoard');
+            if (!board) return;
+
+            let filtrados = [...pedidos];
+
+            if (document.getElementById('filtroHoje')?.classList.contains('btn-outline')) {
+                const hoje = new Date().toISOString().split('T')[0];
+                filtrados = filtrados.filter(p => p.Timestamp?.split('T')[0] === hoje);
+            }
+
+            const operacao = document.getElementById('filtroOperacaoCantina')?.value;
+            if (operacao) filtrados = filtrados.filter(p => p.Operacao === operacao);
+
+            const pendentes = filtrados.filter(p => p.Status === 'Pendente');
+            const montando = filtrados.filter(p => p.Status === 'Montando');
+            const montados = filtrados.filter(p => p.Status === 'Montado');
+
+            board.innerHTML = `
+                <div class="kds-column"><h3>🟡 Pendente <span>${pendentes.length}</span></h3>${pendentes.map(criarCardKDS).join('')}${pendentes.length === 0 ? '<p style="text-align:center;color:#999;">Nenhum</p>' : ''}</div>
+                <div class="kds-column"><h3>🔵 Montando <span>${montando.length}</span></h3>${montando.map(criarCardKDS).join('')}${montando.length === 0 ? '<p style="text-align:center;color:#999;">Nenhum</p>' : ''}</div>
+                <div class="kds-column"><h3>🟢 Montado <span>${montados.length}</span></h3>${montados.map(criarCardKDS).join('')}${montados.length === 0 ? '<p style="text-align:center;color:#999;">Nenhum</p>' : ''}</div>
+            `;
+
+            document.querySelectorAll('.btn-mudar-status').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    mudarStatusPedido(this.dataset.id, this.dataset.status);
+                });
+            });
+        }
+
+        function criarCardKDS(p) {
+            const conteudo = [];
+            if (p.CafeManhaQtd > 0) conteudo.push(`☕ ${p.CafeManhaQtd} café`);
+            if (p.AlmocoQtd > 0) conteudo.push(`🍽️ ${p.AlmocoQtd} almoço`);
+            if (p.JantaQtd > 0) conteudo.push(`🌙 ${p.JantaQtd} janta`);
+            if (p.LancheNoiteQtd > 0) conteudo.push(`🌃 ${p.LancheNoiteQtd} lanche`);
+
+            return `
+                <div class="kds-card ${(p.Status || 'pendente').toLowerCase()}" data-id="${p.ID}">
+                    <strong>${p.ID}</strong><br>
+                    <span>👤 ${p.Solicitante || 'N/I'}</span><br>
+                    <span>📍 ${p.Operacao || 'N/I'}</span><br>
+                    <small>${conteudo.join(' • ') || 'Nenhuma'}</small><br>
+                    <div><button class="btn-mudar-status" data-id="${p.ID}" data-status="Montando">▶ Montando</button><button class="btn-mudar-status" data-id="${p.ID}" data-status="Montado">✅ Montado</button></div>
+                </div>
+            `;
+        }
+
+        function mudarStatusPedido(id, novoStatus) {
+            const pedido = pedidos.find(p => p.ID === id);
+            if (pedido) {
+                pedido.Status = novoStatus;
+                salvarPedidosOffline();
+                renderizarPainelCantina();
+            }
+        }
+
+        async function buscarPedido() {
+            const id = document.getElementById('buscaId').value.trim();
+            if (!id) { alert('Digite um ID'); return; }
+
+            const pedido = pedidos.find(p => p.ID === id);
+            if (pedido) {
+                exibirResultadoBusca(pedido);
+            } else if (navigator.onLine) {
+                await sincronizarPedidos();
+                const pedidoAtualizado = pedidos.find(p => p.ID === id);
+                pedidoAtualizado ? exibirResultadoBusca(pedidoAtualizado) : alert('Pedido não encontrado');
+            } else {
+                alert('Pedido não encontrado offline');
+            }
+        }
+
+        function exibirResultadoBusca(pedido) {
+            pedidoEditando = pedido;
+            const conteudo = [];
+            if (pedido.CafeManhaQtd > 0) conteudo.push(`Café: ${pedido.CafeManhaQtd} (${pedido.CafeLitros || 0}L)`);
+            if (pedido.AlmocoQtd > 0) conteudo.push(`Almoço: ${pedido.AlmocoQtd}`);
+            if (pedido.JantaQtd > 0) conteudo.push(`Janta: ${pedido.JantaQtd}`);
+            if (pedido.LancheNoiteQtd > 0) conteudo.push(`Lanche: ${pedido.LancheNoiteQtd}`);
+
+            document.getElementById('dadosPedido').innerHTML = `
+                <p><strong>ID:</strong> ${pedido.ID}</p>
+                <p><strong>Solicitante:</strong> ${pedido.Solicitante || 'N/I'}</p>
+                <p><strong>Operação:</strong> ${pedido.Operacao || 'N/I'}</p>
+                <p><strong>Local:</strong> ${pedido.LocalEntrega || 'N/I'}</p>
+                <p><strong>Refeições:</strong> ${conteudo.join(' • ') || 'Nenhuma'}</p>
+                <p><strong>Status:</strong> ${pedido.Status || 'Pendente'}</p>
+            `;
+            document.getElementById('resultadoBusca').style.display = 'block';
+        }
+
+        function cancelarPedido(id) {
+            if (!confirm('Cancelar este pedido?')) return;
+            const index = pedidos.findIndex(p => p.ID === id);
+            if (index !== -1 && pedidos[index].Status === 'Pendente') {
+                pedidos.splice(index, 1);
+                salvarPedidosOffline();
+                alert('Pedido cancelado');
+                document.getElementById('resultadoBusca').style.display = 'none';
+                document.getElementById('buscaId').value = '';
+            } else {
+                alert('Não é possível cancelar');
+            }
+        }
+
+        function imprimirTicket(pedido) {
+            const template = document.getElementById('ticketTemplate').cloneNode(true);
+            template.style.display = 'block';
+            
+            const conteudo = [];
+            if (pedido.CafeManhaQtd > 0) conteudo.push(`Café: ${pedido.CafeManhaQtd} (${pedido.CafeLitros || 0}L)`);
+            if (pedido.AlmocoQtd > 0) conteudo.push(`Almoço: ${pedido.AlmocoQtd}`);
+            if (pedido.JantaQtd > 0) conteudo.push(`Janta: ${pedido.JantaQtd}`);
+            if (pedido.LancheNoiteQtd > 0) conteudo.push(`Lanche: ${pedido.LancheNoiteQtd}`);
+
+            template.querySelector('#ticketId').innerHTML = `<strong>ID:</strong> ${pedido.ID}`;
+            template.querySelector('#ticketSolicitante').innerHTML = `<strong>Solicitante:</strong> ${pedido.Solicitante || 'N/I'}`;
+            template.querySelector('#ticketOperacao').innerHTML = `<strong>Operação:</strong> ${pedido.Operacao || 'N/I'}`;
+            template.querySelector('#ticketLocal').innerHTML = `<strong>Local:</strong> ${pedido.LocalEntrega || 'N/I'}`;
+            template.querySelector('#ticketConteudo').innerHTML = `<strong>Conteúdo:</strong> ${conteudo.join(' • ') || 'Nenhuma'}`;
+            template.querySelector('#ticketStatus').innerHTML = `<strong>Status:</strong> ${pedido.Status || 'Pendente'}`;
+            template.querySelector('#ticketData').textContent = new Date().toLocaleString();
+
+            const win = window.open('', '_blank');
+            win.document.write(`
+                <html><head><title>Ticket ${pedido.ID}</title><style>body{font-family:'Courier New',monospace;padding:10px;}.ticket-print{max-width:80mm;}</style></head>
+                <body>${template.outerHTML}<script>window.onload=()=>{setTimeout(()=>{window.print();setTimeout(()=>window.close(),500);},500);}<\/script></body>
+            `);
+        }
+
+        function gerarRelatorio() {
+            const mes = document.getElementById('mesRelatorio').value;
+            const ano = document.getElementById('anoRelatorio').value;
+            const pedidosMes = pedidos.filter(p => !p.ID?.startsWith('OFFLINE-') && p.Ano == ano && p.Mes == mes);
+
+            if (pedidosMes.length === 0) {
+                alert('Nenhum pedido encontrado');
+                return;
+            }
+
+            const dados = [['ID', 'Data', 'Solicitante', 'Operação', 'Local', 'Café', 'Litros', 'Almoço', 'Janta', 'Salada', 'Lanche', 'Status']];
+            pedidosMes.forEach(p => dados.push([
+                p.ID,
+                p.Timestamp ? new Date(p.Timestamp).toLocaleDateString('pt-BR') : '',
+                p.Solicitante || '', p.Operacao || '', p.LocalEntrega || '',
+                p.CafeManhaQtd || 0, p.CafeLitros || 0, p.AlmocoQtd || 0,
+                p.JantaQtd || 0, p.Salada || 'Não', p.LancheNoiteQtd || 0,
+                p.Status || 'Pendente'
+            ]));
+
+            const wb = XLSX.utils.bookNew();
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dados), 'Relatório');
+            XLSX.writeFile(wb, `Marmitas_${ano}_${mes}.xlsx`);
+        }
+
+        function abrirEdicaoPedido(pedido) {
+            alert('Funcionalidade de edição em desenvolvimento. Cancele e faça um novo pedido.');
+        }
+
+        function limparFormulario() {
+            document.getElementById('supervisorSelect').value = '';
+            document.querySelectorAll('.operacao-card').forEach(c => c.classList.remove('selected'));
+            document.getElementById('localEntrega').value = '';
+            document.querySelectorAll('.retirada-option').forEach(o => o.classList.remove('selected'));
+            document.querySelector('.retirada-option[data-tipo="Cantina"]').classList.add('selected');
+            document.getElementById('cafeQtd').textContent = '0';
+            document.getElementById('cafeLitros').value = '0';
+            document.getElementById('almocoQtd').textContent = '0';
+            document.getElementById('jantaQtd').textContent = '0';
+            document.getElementById('lancheQtd').textContent = '0';
+            document.getElementById('saladaCheck').checked = false;
+            document.getElementById('sugestaoRefeicao').style.display = 'none';
+        }
+
+        function gerarComprovantePDF(pedido) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setFontSize(16);
+            doc.text('AGROCRESTANI', 20, 20);
+            doc.setFontSize(12);
+            doc.text('Controle de Marmitas', 20, 30);
+            doc.text('-' .repeat(30), 20, 35);
+            doc.text(`ID: ${pedido.ID}`, 20, 45);
+            doc.text(`Solicitante: ${pedido.solicitante}`, 20, 55);
+            doc.text(`Operação: ${pedido.operacao}`, 20, 65);
+            doc.text(`Local: ${pedido.localEntrega}`, 20, 75);
+            doc.text('-' .repeat(30), 20, 85);
+            let y = 95;
+            if (pedido.cafeManhaQtd > 0) {
+                doc.text(`Café: ${pedido.cafeManhaQtd} (${pedido.cafeLitros}L)`, 20, y);
+                y += 10;
+            }
+            if (pedido.almocoQtd > 0) {
+                doc.text(`Almoço: ${pedido.almocoQtd}`, 20, y);
+                y += 10;
+            }
+            if (pedido.jantaQtd > 0) {
+                doc.text(`Janta: ${pedido.jantaQtd}`, 20, y);
+                y += 10;
+            }
+            if (pedido.lancheNoiteQtd > 0) {
+                doc.text(`Lanche: ${pedido.lancheNoiteQtd}`, 20, y);
+                y += 10;
+            }
+            doc.text('-' .repeat(30), 20, y);
+            y += 10;
+            doc.text(new Date().toLocaleString(), 20, y);
+            doc.save(`comprovante_${pedido.ID}.pdf`);
+        }
+    </script>
+</body>
+</html>
